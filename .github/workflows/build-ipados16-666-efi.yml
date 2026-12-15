@@ -1,4 +1,4 @@
-﻿name: Build buhuo666 iPadOS 16.5 nabu EFI
+name: Build buhuo666 iPadOS 16.5 nabu EFI
 on:
   push:
     branches: [ipados16-666-build]
@@ -20,6 +20,17 @@ jobs:
           git -C source fetch --quiet --depth 1 origin 027b0ab7e8a84c53e914229579c099f2a006bf79
           git -C source checkout --quiet --detach FETCH_HEAD
           test "$(git -C source rev-parse HEAD)" = "027b0ab7e8a84c53e914229579c099f2a006bf79"
+          # Publication cleanup removed only this build-input manifest; recover the last public pinned copy.
+          git -C source fetch --quiet --depth 1 origin f77e851c0e7d153cd9bf23b39f04fcccabbc78f4
+          git -C source show FETCH_HEAD:configs/efi-build-inputs.json > source/configs/efi-build-inputs.json
+          python3 - <<'PY'
+          import json, pathlib
+          p=pathlib.Path('source/configs/efi-build-inputs.json')
+          c=json.loads(p.read_text())
+          assert c['llvm_major']==18
+          assert c['unixnu_source_name']=='UniXNU-nabu-reference-core'
+          assert c['edk2']['commit']=='cfb93724a06ff86ff5ba971413368a7809ee42a5'
+          PY
       - name: Install LLVM 18 and EDK2 build dependencies
         run: |
           sudo apt-get update -q
