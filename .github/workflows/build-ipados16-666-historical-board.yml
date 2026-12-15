@@ -1,0 +1,36 @@
+﻿name: Build historical buhuo666 nabu board image
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  board:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Fetch documented 2026-11-04 source
+        run: |
+          set -euxo pipefail
+          git init -q source
+          git -C source remote add origin https://github.com/buhuo666/xiaomi-pad5-nabu-ipad-os.git
+          git -C source fetch --quiet --depth 1 origin f77e851c0e7d153cd9bf23b39f04fcccabbc78f4
+          git -C source checkout --quiet --detach FETCH_HEAD
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y build-essential clang-18 lld-18 llvm-18 gcc-aarch64-linux-gnu uuid-dev nasm acpica-tools python3-venv mono-devel
+      - name: Build documented nabu board image
+        run: |
+          set -euxo pipefail
+          cd source
+          bash tools/build_nabu_firmware.sh
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: buhuo666-historical-board
+          path: |
+            source/artifacts/nabu-firmware/
+            source/log/ci/nabu-firmware/
+          if-no-files-found: warn
+          retention-days: 7
