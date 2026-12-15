@@ -1,0 +1,36 @@
+﻿name: Build buhuo666 iPadOS 16.5 nabu EFI
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  efi:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Fetch exact buhuo666 source
+        run: |
+          set -euxo pipefail
+          git init -q source
+          git -C source remote add origin https://github.com/buhuo666/xiaomi-pad5-nabu-ipad-os.git
+          git -C source fetch --quiet --depth 1 origin 027b0ab7e8a84c53e914229579c099f2a006bf79
+          git -C source checkout --quiet --detach FETCH_HEAD
+          test "$(git -C source rev-parse HEAD)" = "027b0ab7e8a84c53e914229579c099f2a006bf79"
+      - name: Install LLVM 18 and EDK2 build dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y build-essential clang-18 lld-18 llvm-18 nasm uuid-dev
+      - name: Build UniXNU and DarwinBoot EFI
+        run: |
+          set -euxo pipefail
+          cd source
+          bash tools/build_8796_efi.sh
+      - name: Upload source-built EFI
+        uses: actions/upload-artifact@v4
+        with:
+          name: buhuo666-nabu-efi
+          path: |
+            source/artifacts/efi8796/
+            source/log/ci/efi8796/
+          if-no-files-found: error
+          retention-days: 7
