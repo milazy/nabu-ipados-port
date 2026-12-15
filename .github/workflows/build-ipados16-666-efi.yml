@@ -1,4 +1,4 @@
-﻿name: Build buhuo666 iPadOS 16.5 nabu EFI
+name: Build buhuo666 iPadOS 16.5 nabu EFI
 on:
   workflow_dispatch:
 permissions:
