@@ -1,5 +1,8 @@
-﻿name: Build historical buhuo666 nabu board image
+name: Build historical buhuo666 nabu board image
 on:
+  push:
+    branches: [ipados16-666-build]
+    paths: ['.github/workflows/build-ipados16-666-historical-board.yml']
   workflow_dispatch:
 permissions:
   contents: read
