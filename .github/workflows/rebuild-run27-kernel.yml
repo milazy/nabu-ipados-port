@@ -1,0 +1,65 @@
+﻿name: Rebuild buhuo666 run27 nabu kernel
+on:
+  push:
+    branches: [ipados16-666-build]
+    paths:
+      - '.github/workflows/rebuild-run27-kernel.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  run27:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps:
+      - name: Fetch exact run27 source
+        run: |
+          set -euxo pipefail
+          git init -q source
+          git -C source remote add origin https://github.com/buhuo666/xiaomi-pad5-nabu-ipad-os.git
+          git -C source fetch --quiet --depth 1 origin cb591c6925908dd3009e12e698b809fd4b6cbb9b
+          git -C source checkout --quiet --detach FETCH_HEAD
+          test "$(git -C source rev-parse HEAD)" = cb591c6925908dd3009e12e698b809fd4b6cbb9b
+      - name: Record host
+        run: |
+          cd source
+          mkdir -p log/ci
+          { sw_vers; xcodebuild -version; xcrun clang --version; python3 --version; } > log/ci/host.txt
+          cat log/ci/host.txt
+      - name: Build run27 setup compatibility
+        run: |
+          cd source
+          python3 tools/check_nabu_setup_compat.py --output log/ci/nabu-setup-compat
+          python3 tools/build_nabu_setup_compat.py --output artifacts/nabu-setup-compat
+          cp log/ci/nabu-setup-compat/report.json artifacts/nabu-setup-compat/host-check.json
+      - name: Build exact run27 8796 reference
+        run: |
+          set -o pipefail
+          cd source
+          bash tools/build_8796_reference.sh 2>&1 | tee log/ci/rebuild-run27.log
+      - name: Assert historical kernel digest
+        run: |
+          cd source
+          python3 - <<'PY'
+          import hashlib,pathlib
+          p=pathlib.Path('artifacts/8796-reference/mach.development.bcm2837')
+          got=hashlib.sha256(p.read_bytes()).hexdigest()
+          print('kernel sha256',got)
+          assert got=='6c35058f01859b8be71e98423c06aa3cbba52858164360a12035936796f5a5d8', got
+          PY
+      - name: Upload run27 build
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: buhuo666-run27-build
+          path: |
+            source/artifacts/8796-reference/
+            source/artifacts/nabu-userland/
+            source/artifacts/nabu-setup-compat/
+            source/artifacts/nabu-input-bridge/
+            source/log/ci/
+          if-no-files-found: warn
+          retention-days: 7
