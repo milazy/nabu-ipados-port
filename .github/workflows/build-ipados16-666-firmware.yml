@@ -1,0 +1,50 @@
+﻿name: Build buhuo666 nabu temporary board firmware
+on:
+  push:
+    branches: [ipados16-666-build]
+    paths:
+      - '.github/workflows/build-ipados16-666-firmware.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  firmware:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Fetch exact buhuo666 source
+        run: |
+          set -euxo pipefail
+          git init -q source
+          git -C source remote add origin https://github.com/buhuo666/xiaomi-pad5-nabu-ipad-os.git
+          git -C source fetch --quiet --depth 1 origin 027b0ab7e8a84c53e914229579c099f2a006bf79
+          git -C source checkout --quiet --detach FETCH_HEAD
+          test "$(git -C source rev-parse HEAD)" = "027b0ab7e8a84c53e914229579c099f2a006bf79"
+          git -C source fetch --quiet --depth 1 origin 46f96e4
+          git -C source show FETCH_HEAD:configs/nabu-firmware-inputs.json > source/configs/nabu-firmware-inputs.json
+          python3 - <<'PY'
+          import json, pathlib
+          c=json.loads(pathlib.Path('source/configs/nabu-firmware-inputs.json').read_text())
+          assert c['target_device']=='xiaomi-nabu'
+          assert c['commit']=='d8aab0e2c272caeef5329716ff554c08cfebd6bd'
+          assert c['llvm_major']==18
+          PY
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y build-essential clang-18 lld-18 llvm-18 gcc-aarch64-linux-gnu uuid-dev nasm acpica-tools python3-venv mono-devel
+      - name: Build verified nabu Android-v0 UEFI boot image
+        run: |
+          set -euxo pipefail
+          cd source
+          bash tools/build_nabu_firmware.sh
+      - name: Upload source-built board firmware
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: buhuo666-nabu-board-firmware
+          path: |
+            source/artifacts/nabu-firmware/
+            source/log/ci/nabu-firmware/
+          if-no-files-found: warn
+          retention-days: 7
