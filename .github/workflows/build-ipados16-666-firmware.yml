@@ -1,4 +1,4 @@
-﻿name: Build buhuo666 nabu temporary board firmware
+name: Build buhuo666 nabu temporary board firmware
 on:
   push:
     branches: [ipados16-666-build]
@@ -20,7 +20,7 @@ jobs:
           git -C source fetch --quiet --depth 1 origin 027b0ab7e8a84c53e914229579c099f2a006bf79
           git -C source checkout --quiet --detach FETCH_HEAD
           test "$(git -C source rev-parse HEAD)" = "027b0ab7e8a84c53e914229579c099f2a006bf79"
-          git -C source fetch --quiet --depth 1 origin 46f96e4
+          git -C source fetch --quiet --depth 1 origin 46f96e4e97a91c1e0dc2ab82346baa0a44b1b67d
           git -C source show FETCH_HEAD:configs/nabu-firmware-inputs.json > source/configs/nabu-firmware-inputs.json
           python3 - <<'PY'
           import json, pathlib
