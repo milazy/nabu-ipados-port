@@ -1,5 +1,9 @@
-name: Build buhuo666 iPadOS 16.5 nabu EFI
+﻿name: Build buhuo666 iPadOS 16.5 nabu EFI
 on:
+  push:
+    branches: [ipados16-666-build]
+    paths:
+      - '.github/workflows/build-ipados16-666-efi.yml'
   workflow_dispatch:
 permissions:
   contents: read
