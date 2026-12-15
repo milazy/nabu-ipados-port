@@ -1,4 +1,4 @@
-﻿name: Build NABUDYN2 iPadOS 16.5 userland
+name: Build NABUDYN2 iPadOS 16.5 userland
 on:
   push:
     branches: [ipados16-666-build]
@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   userland:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 30
     env:
       DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
