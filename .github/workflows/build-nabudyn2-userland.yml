@@ -1,0 +1,57 @@
+﻿name: Build NABUDYN2 iPadOS 16.5 userland
+on:
+  push:
+    branches: [ipados16-666-build]
+    paths:
+      - '.github/workflows/build-nabudyn2-userland.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  userland:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps:
+      - name: Fetch exact NABUDYN2 source
+        run: |
+          set -euxo pipefail
+          git init -q source
+          git -C source remote add origin https://github.com/buhuo666/xiaomi-pad5-nabu-ipad-os.git
+          git -C source fetch --quiet --depth 1 origin 6a5281d4afeeb17b6f05023207ed04d5e4408d08
+          git -C source checkout --quiet --detach FETCH_HEAD
+          test "$(git -C source rev-parse HEAD)" = 6a5281d4afeeb17b6f05023207ed04d5e4408d08
+      - name: Fetch pinned HakiOS source
+        run: |
+          cd source
+          python3 tools/fetch_sources.py --only hakios-8796-reference --report log-source-userland.json
+      - name: Build SpringBoard compatibility
+        run: |
+          cd source
+          mkdir -p log/ci/nabu-setup-compat
+          python3 tools/check_nabu_setup_compat.py --output log/ci/nabu-setup-compat
+          python3 tools/build_nabu_setup_compat.py --output artifacts/nabu-setup-compat
+          cp log/ci/nabu-setup-compat/report.json artifacts/nabu-setup-compat/host-check.json
+      - name: Build input bridge
+        run: |
+          cd source
+          python3 tools/build_nabu_input_bridge.py --output artifacts/nabu-input-bridge
+      - name: Build PID1 bootstrap programs
+        run: |
+          cd source
+          python3 tools/build_nabu_userland.py --work build/nabu-userland --output artifacts/nabu-userland
+          python3 tools/check_nabu_userland.py --output log/ci/nabu-userland-check
+      - name: Upload source-built userland
+        uses: actions/upload-artifact@v4
+        with:
+          name: nabudyn2-userland
+          path: |
+            source/artifacts/nabu-userland/
+            source/artifacts/nabu-setup-compat/
+            source/artifacts/nabu-input-bridge/
+            source/log/ci/
+            source/log-source-userland.json
+          if-no-files-found: error
+          retention-days: 7
